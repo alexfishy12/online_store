@@ -1,87 +1,147 @@
-<?php 
-    // attempt to connect to DB
-    define("IN_CODE", 1);
-    include("dbconfig.php");
-    $con = mysqli_connect($dbserver, $dbuser, $dbpass, $dbname) or die ("<br>Cannot connect to DB.\n");
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Insert Product</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <?php 
+        // attempt to connect to DB
+        define("IN_CODE", 1);
+        include("dbconfig.php");
+        $con = mysqli_connect($dbserver, $dbuser, $dbpass, $dbname) or die ("<br>Cannot connect to DB.\n");
 
-    // check if user cookie is logged in
-    if (!isset($_COOKIE['login'])) {
-        echo "Not logged in.<br>";
-        //die();
-    }
-
-    // check that 
-
-
-    // check that all variables passed through using form
-
-    if (!isset($_POST['name'])) {
-        echo "Form submit error: Product name not received.";
-        die();
-    }
-    if (!isset($_POST['description'])) {
-        echo "Form submit error: Product name not received.";
-        die();
-    }
-
-        $search_text = $_GET['search_text'];
-    
-    if ($search_text == "") {
-        echo "Search keyword cannot be blank. Use '*' to see all items.";
-        die();
-    }
-
-    $query = "SELECT p.name, p.description,  p.sell_price, p.quantity, v.name as vendor_name FROM 2023F_***REMOVED***.PRODUCT p left join CPS5740.VENDOR v on (p.vendor_id = v.vendor_id)";
-    if ($search_text == "*") {
-        // show all attributes except cost if user is a customer
-    }
-    else {
-        // add where clause to query for search keywords
-        $search_words = explode(" ", $search_text);
-        $num_words = count($search_words);
-
-        $query = $query . " WHERE (p.name LIKE '%$search_words[0]%' OR p.description LIKE '%$search_words[0]%')";
-        if ($num_words > 1) {
-            for ($i = 1; $i < $num_words; $i++) {
-                $query = $query . " AND (p.name LIKE '%$search_words[$i]%' OR p.description LIKE '%$search_words[$i]%')";
-            }
+        // check if user cookie is logged in
+        if (!isset($_COOKIE['login'])) {
+            echo "<a href='employee_login.html' class='header_link'>Employee Login</a><br><br>";
+            echo "<span class='error'>Not logged in.</span><br>";
+            die();
         }
-    }
 
-    $query = $query . ";";
+        // CHECK THAT ALL FORM VARIABLES ARE SET //////////////////////////////////////////////////////
+        $variable_not_set = false;
+        $error_string = "";
+        if (!isset($_POST['name'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product name not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['description'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product description not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['cost'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product cost not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['sell_price'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product sell price not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['quantity'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product quantity not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['vendor_id'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Product not received.</span><br>";
+            $variable_not_set = true;
+        }
+        if (!isset($_POST['employee_id'])) {
+            $error_string = $error_string . "<span class='error'>Form submit error: Employee ID not received.</span><br>";
+            $variable_not_set = true;
+        }
 
-    echo "<b>Product search results</b><br><br>";
-    echo "Query: $query<br><br>";
-    echo "Keywords: $search_text<br><br>";
+        // if any of the variables weren't set, kill program
+        if ($variable_not_set) {
+            print_error($error_string);
+            die();
+        }
 
-    try {
-        $result = mysqli_query($con, $query);
-    }
-    catch(Exception $e) {
-        echo "ERROR: ". $e->getMessage();
-        die();
-    }
-    
-    if (mysqli_num_rows($result) < 1) {
-        echo "No matching products found.";
-        die();
-    }
+        // get variables from form
+        $name = $_POST['name'];
+        $description = $_POST['description'];
+        $cost = $_POST['cost'];
+        $sell_price = $_POST['sell_price'];
+        $quantity = $_POST['quantity'];
+        $vendor_id = $_POST['vendor_id'];
+        $employee_id = $_POST['employee_id'];
         
-    echo "The following products match the search keywords.<br>";
-    echo "<table border=1>\n";
-    echo "<tr><th>Product Name<th>Description<th>Sell Price<th>Available Quantity<th>Vendor Name\n";
+        // check that all variables are valid
+        $variable_not_valid = false;
+        $error_string = "";
+        if (strlen($name) > 50) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product name must be no more than 50 characters.</span><br>";
+            $variable_not_valid = true;
+        }
+        if (strlen($description) > 100) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product description must be no more than 200 characters.</span><br>";
+            $variable_not_valid = true;
+        }
+        if ($cost < 0) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product cost must be 0 or greater.</span><br>";
+            $variable_not_valid = true;
+        }
+        if ($sell_price < 0) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product sell price must be 0 or greater.</span><br>";
+            $variable_not_valid = true;
+        }
+        if ($quantity < 0) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product quantity must be 0 or greater.</span><br>";
+            $variable_not_valid = true;
+        }
+        if ($cost > $sell_price) {
+            $error_string = $error_string . "<span class='error'>Insert failed: Product cost must be less than or equal to sell price.</span><br>";
+            $variable_not_valid = true;
+        }
+        if ($variable_not_valid) {
+            print_error($error_string);
+            die();
+        }
 
-    while($row = mysqli_fetch_array($result)) {
-        $product_name = $row['name'];
-        $description = $row['description'];
-        $sell_price = $row['sell_price'];
-        $available_quantity = $row['quantity'];
-        $vendor_name = $row['vendor_name'];
-        echo "<tr><td>$product_name<td>$description<td>$sell_price<td>$available_quantity<td>$vendor_name\n";
-    }
-
-    echo "</table>";
-
-    mysqli_free_result($result);
+        // CHECK FOR DUPLICATES
+        $query = "SELECT name FROM 2023F_***REMOVED***.PRODUCT WHERE name = ?;";
+        $stmt = $con->prepare($query);
+        $stmt->bind_param('s', $name);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        if (mysqli_num_rows($result) > 0) {
+            echo "<a href='employee_add_product.php' class='header_link'>Go Back</a><br><br>";
+            echo "<span class='error'>Insert failed: Product name already exists in database.</span><br>";
+            die();
+        }
     
-?>
+        // INSERT PRODUCT INTO DATABASE //////////////////////////////////////////////////////
+
+        $query = "INSERT INTO 2023F_***REMOVED***.PRODUCT (name, description, cost, sell_price, quantity, vendor_id, employee_id) VALUES (?, ?, ?, ?, ?, ?, ?);";
+        $stmt = $con->prepare($query);
+        $stmt->bind_param('ssddiii', $name, $description, $cost, $sell_price, $quantity, $vendor_id, $employee_id);
+        
+        if (!$stmt) {
+            print_error("Insert failed (prepared statement failed): (" . $con->errno . ") " . $con->error);
+            die();
+        }
+        
+        if (!$stmt->execute()) {
+            print_error("Insert failed (Execute failed): (" . $stmt->errno . ") " . $stmt->error);
+            die();
+        }
+        
+        if ($stmt->affected_rows == 0) {
+            print_error("Insert failed, 0 affected rows.");
+            die();
+        }
+        
+        echo "<a href='employee_check.php' class='header_link'>Employee Home</a><br><br>";
+        echo "<span class='success'>Inserted product successfully.</span><br>";
+        
+        $stmt->close();
+        die();
+
+        function print_error($msg) {
+            echo "<a href='employee_add_product.php' class='header_link'>Go Back</a><br><br>";
+            echo "<span class='error'>$msg</span><br>";
+        }
+    ?>
+</body>
+</html>
