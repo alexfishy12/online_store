@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Home</title>
+    <title>Employee - Home</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -73,7 +73,7 @@
         }
     ?>
     <a href="logout.php" class='header_link'>Logout</a><br><br>
-    <b>Employee Home</b><br><br>
+    <b>Employee - Home</b><br><br>
     <?php 
         // LOGIN SUCCESSFUL, GENERATE PAGE CONTENT
 
