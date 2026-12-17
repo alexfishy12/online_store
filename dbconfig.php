@@ -2,8 +2,8 @@
     if (!defined("IN_CODE")){
         die("Not an entry point.");
     }
-    $dbuser = "***REMOVED***";
-    $dbpass = "***REMOVED***";
-    $dbname = "2023F_***REMOVED***";
-    $dbserver = "***REMOVED***";
+    $dbuser = getenv("DB_USER") ?: "store";
+    $dbpass = getenv("DB_PASSWORD") ?: "";
+    $dbname = getenv("DB_NAME") ?: "online_store";
+    $dbserver = getenv("DB_HOST") ?: "localhost";
 ?>
